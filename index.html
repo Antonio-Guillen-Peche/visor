@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="es" class="blanco">
+<head>
+<meta charset="utf-8">
+<title>Visor de libros</title>
+<meta name="claude:search" content="App para leer libros en PDF en el móvil y la tableta con el texto a la medida de la pantalla. Tiene inicio con la última lectura, mis libros, páginas guardadas y buscador, y al leer botones de atrás, índice y adelante. Letra Manrope, luz ámbar arriba y fondos Auto, Blanco, Claro y Noche. Parecida a Apple Books.">
+<meta name="description" content="Lee tus libros en PDF con el texto a la medida de la pantalla.">
+<meta name="theme-color" content="#fff0dc">
+<meta name="viewport" content="width=device-width,initial-scale=1,minimum-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<link rel="preload" as="font" type="font/woff2" crossorigin href="letra/manrope.woff2">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" sizes="180x180" href="icon-180.png">
+<link rel="icon" href="icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Visor">
+<script>
+// Aplica el fondo guardado antes de pintar, para que no parpadee.
+try { var f = JSON.parse(localStorage.getItem('visor:ajustes') || '{}').fondo || 'auto'; if (f === 'auto') f = matchMedia('(prefers-color-scheme: dark)').matches ? 'noche' : 'blanco'; document.documentElement.className = f; } catch (e) {}
+</script>
+<link rel="stylesheet" href="estilo.css">
+<style>
+#marca-inicial{position:fixed;inset:0;z-index:10000;display:grid;place-content:center;justify-items:center;gap:18px;background:var(--luz),var(--paper)}
+#marca-inicial.salida{opacity:0;transition:opacity 135ms ease-in-out 220ms;pointer-events:none}
+#marca-inicial svg{width:min(30vmin,150px);height:auto;color:var(--app)}
+#marca-inicial b{color:inherit;font-weight:inherit}
+</style>
+</head>
+<body>
+<div id="marca-inicial" aria-hidden="true"><svg viewBox="-62 -50 124 100"><path d="M-34-42H34V42H-34ZM-15 4H15M-15 22H4" fill="none" stroke="currentColor" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/><path d="M4-38H19V-6L11.500-13 4-6Z" fill="var(--gold)"/></svg><div class="marca-grande">Visor de <b>libros</b></div></div>
+<div id="color-estado" aria-hidden="true"></div>
+<div id="root">
+  <header class="bar"></header>
+  <main data-vista="inicio"></main>
+  <section id="lee" aria-label="Libro" hidden>
+    <div id="marco"></div>
+    <div id="pie"><span id="donde"></span><button id="bVolver" hidden>Volver a donde estaba</button><span id="cuenta"></span></div>
+  </section>
+  <nav class="tabs" aria-label="Secciones"></nav>
+  <nav class="mandos" aria-label="Pasar página" hidden>
+    <button id="ant"><svg viewBox="0 0 24 24" class="ico" aria-hidden="true"><path d="M20 12H4m7-7-7 7 7 7"/></svg>Atrás</button>
+    <button id="bIndice"><svg viewBox="0 0 24 24" class="ico" aria-hidden="true"><path d="M4 6h1M9 6h11M4 12h1M9 12h11M4 18h1M9 18h11"/></svg>Índice</button>
+    <button id="sig"><svg viewBox="0 0 24 24" class="ico" aria-hidden="true"><path d="M4 12h16m-7-7 7 7-7 7"/></svg>Adelante</button>
+  </nav>
+</div>
+<script src="extraer.js"></script>
+<script src="app.js"></script>
+<script type="module" src="borde-ios.js"></script>
+</body>
+</html>
