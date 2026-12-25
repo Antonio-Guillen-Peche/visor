@@ -1815,3 +1815,37 @@ html.noche .lib .k{color:color-mix(in oklab,var(--k),#ffe9d6 48%)}
 #lee{max-width:none}
 main[data-vista=buscar]{padding-top:4px}
 .acceso>.ico~.ico{margin-left:auto;width:17px;height:17px;color:var(--soft);opacity:.7}
+
+/* ---------- cristal ----------
+   El vidrio va en ::before (desenfoque y tinte) y el canto brillante en ::after. Así la gota puede asomar por fuera. */
+:root{--vidrio:#ffffff8c;--canto:linear-gradient(165deg,#fff 4%,#ffffff40 32%,#ffffff1f 62%,#ffffffd9 96%);--filo:#2a1c0b1f;--gota:linear-gradient(180deg,#fff4e4e6,#fbdfbbd9);--brillo:#fff}
+html.claro{--vidrio:#fffaf08c}
+html.noche{--vidrio:#26262c80;--canto:linear-gradient(165deg,#ffffff8c 4%,#ffffff1f 34%,#ffffff12 64%,#ffffff66 96%);--filo:#0006;--gota:linear-gradient(180deg,#6b4a2499,#4a341dcc);--brillo:#ffffff59}
+.tabs.cristal,.mandos.cristal{background:none;border-color:transparent;box-shadow:none;-webkit-backdrop-filter:none;backdrop-filter:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+.tabs.cristal{touch-action:none;transform-origin:50% 100%;overflow:visible}
+.cristal::before,.cristal::after{content:'';position:absolute;inset:-1px;border-radius:44px;pointer-events:none}
+.cristal::before{z-index:-2;background:linear-gradient(180deg,#ffffff2e,transparent 45%),var(--vidrio);-webkit-backdrop-filter:blur(13px) saturate(190%) brightness(1.04);backdrop-filter:blur(13px) saturate(190%) brightness(1.04);box-shadow:0 0 0 .5px var(--filo),0 10px 30px #1a120824,0 2px 7px #1a120814,inset 0 1px 2px var(--brillo),inset 0 -7px 13px -9px var(--brillo)}
+html.noche .cristal::before{background:linear-gradient(180deg,#ffffff14,transparent 45%),var(--vidrio);-webkit-backdrop-filter:blur(13px) saturate(180%);backdrop-filter:blur(13px) saturate(180%)}
+.cristal::after{z-index:2;padding:1.4px;background:var(--canto);-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask:linear-gradient(#000 0 0) content-box exclude,linear-gradient(#000 0 0)}
+.gota{position:absolute;z-index:-1;left:0;top:6px;bottom:6px;border-radius:40px;pointer-events:none;will-change:transform;background:var(--gota);box-shadow:inset 0 1px 1.5px var(--brillo),inset 0 -1px 1.5px #ffffff4d,0 0 0 .5px #a3560c24}
+/* Al pulsarla se levanta: más clara, con reflejo y sombra propia. */
+.gota::after{content:'';position:absolute;inset:0;border-radius:inherit;opacity:var(--alza,0);background:radial-gradient(120% 90% at 30% 0,#ffffffb3,transparent 58%),radial-gradient(90% 60% at 76% 104%,#ffffff80,transparent 62%);box-shadow:inset 0 0 0 1.2px #ffffffb3,inset 0 -5px 11px -5px #fff,0 9px 21px #3f240838}
+html.noche .gota::after{background:radial-gradient(120% 90% at 30% 0,#ffffff3d,transparent 58%);box-shadow:inset 0 0 0 1.2px #ffffff4d,0 9px 21px #0008}
+.tabs.cristal a{position:relative;background:none!important;-webkit-tap-highlight-color:transparent}
+.tabs.cristal a>*{transition:transform .22s cubic-bezier(.2,.9,.3,1.3),opacity .2s}
+.tabs.cristal.tocada a.bajo>*{transform:scale(1.13)}
+.tabs.cristal.tocada a{color:var(--soft)}.tabs.cristal.tocada a.bajo{color:var(--app)}
+.tabs.cristal{transition:transform .42s cubic-bezier(.25,1.25,.4,1)}
+.tabs.cristal.tocada{transform:scale(1.018)}
+.tabs.cristal.chica{transform:scale(.8)}
+.tabs.cristal.chica a>span{opacity:0;transform:translateY(5px)}.tabs.cristal.chica a>.ico{transform:translateY(8px) scale(1.18)}
+.mandos.cristal #sig{background:none}
+.mandos.cristal button{position:relative;background:none}
+.mandos.cristal button::before{content:'';position:absolute;z-index:-1;inset:0;border-radius:36px;opacity:0;background:radial-gradient(120% 90% at 30% 0,#ffffffb3,transparent 58%),var(--gota);box-shadow:inset 0 1px 1.5px var(--brillo),inset 0 -1px 1.5px #ffffff4d,0 0 0 .5px #a3560c24;transition:transform .45s cubic-bezier(.2,1.7,.4,1),opacity .25s,box-shadow .2s}
+html.noche .mandos.cristal button::before{background:var(--gota)}
+.mandos.cristal #sig::before{opacity:1}
+.mandos.cristal button:active:not(:disabled)::before{opacity:1;transform:scale(1.09,1.14);box-shadow:inset 0 0 0 1.2px #ffffffb3,inset 0 -5px 11px -5px var(--brillo),0 9px 21px #3f240838;transition-duration:.18s,.08s,.1s}
+.mandos.cristal button>.ico{transition:transform .3s cubic-bezier(.2,1.6,.4,1)}.mandos.cristal button:active:not(:disabled)>.ico{transform:scale(1.14)}
+/* Lo que pasa por debajo se tiene que ver a través del cristal. */
+body::after{height:calc(46px + var(--relleno));background:linear-gradient(transparent,var(--paper));opacity:.55}
+@media(prefers-reduced-transparency:reduce){.cristal::before{background:var(--card)!important;-webkit-backdrop-filter:none;backdrop-filter:none}}

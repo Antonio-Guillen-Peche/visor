@@ -1,6 +1,6 @@
 // Visor de libros. Lee un PDF, recoloca su texto a la medida de la pantalla y lo enseña página a página.
 {
-const VERSION = '1.0.0';
+const VERSION = '1.1.0';
 const $ = (s) => document.querySelector(s), $$ = (s) => [...document.querySelectorAll(s)];
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => '&#' + c.charCodeAt(0) + ';');
 const lee = (k, d) => { try { return JSON.parse(localStorage.getItem('visor:' + k)) ?? d; } catch { return d; } };
@@ -288,7 +288,7 @@ function cabecera() {
 function pinta(paso) {
   const v = ruta(); if (v !== vista) previa = vista || 'inicio'; vista = v; const ley = v === 'leer', i = PEST.findIndex((p) => p[0] === (v === 'buscar' ? 'libros' : v));
   main.dataset.vista = v; main.innerHTML = V[v](); $('#lee').hidden = $('.mandos').hidden = !ley; $('.tabs').hidden = ley; raiz.toggleAttribute('data-leyendo', ley); cabecera();
-  $('.tabs').innerHTML = `<span aria-hidden="true" class="indicador em-indicador" style="transform:translateX(${Math.max(0, i) * 100}%)"></span>` + PEST.map(([k, n, t], j) => `<a href="#${k === 'inicio' ? '' : k}" class="${j === i ? 'on' : ''}" ${j === i ? 'aria-current="page"' : ''}>${ico(n)}<span>${t}</span></a>`).join('');
+  Cristal.a(Math.max(0, i), ley); Cristal.grande();
   if (paso) { delete main.dataset.emPaso; void main.offsetWidth; main.dataset.emPaso = paso; }
   scrollTo(0, 0);
   if (ley) { if (libro) { rehaz(); } else abre(lee('ultimo', MUESTRA.id)); }
@@ -369,5 +369,6 @@ async function abreVersion() {
 }
 const abreInstalar = () => hoja('Instalación y uso sin conexión', `<h3>En iPhone y iPad</h3><p class="em-nota">Abre esta página en Safari, toca Compartir y elige «Añadir a pantalla de inicio».</p><h3>En Android</h3><p class="em-nota">En el menú de Chrome, elige «Instalar aplicación».</p><h3>Sin conexión</h3><p class="em-nota">Después de abrirla una vez con internet, la app y tus libros se leen sin conexión. De La Santa Misa, las páginas originales se guardan según las vas viendo.</p><button type="button" class="em-principal" data-cierra>Listo</button>`);
 
+Cristal.monta(PEST.map(([k, n, t]) => `<a href="#${k === 'inicio' ? '' : k}" draggable="false">${ico(n)}<span>${t}</span></a>`).join(''), (i) => ve(PEST[i][0]));
 ponFondo(); pinta(); $('#marca-inicial')?.classList.add('salida'); setTimeout(() => $('#marca-inicial')?.remove(), 420);
 }

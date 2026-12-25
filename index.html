@@ -36,14 +36,15 @@ try { var f = JSON.parse(localStorage.getItem('visor:ajustes') || '{}').fondo ||
     <div id="marco"></div>
     <div id="pie"><span id="donde"></span><button id="bVolver" hidden>Volver a donde estaba</button><span id="cuenta"></span></div>
   </section>
-  <nav class="tabs" aria-label="Secciones"></nav>
-  <nav class="mandos" aria-label="Pasar página" hidden>
+  <nav class="tabs cristal" aria-label="Secciones"></nav>
+  <nav class="mandos cristal" aria-label="Pasar página" hidden>
     <button id="ant"><svg viewBox="0 0 24 24" class="ico" aria-hidden="true"><path d="M20 12H4m7-7-7 7 7 7"/></svg>Atrás</button>
     <button id="bIndice"><svg viewBox="0 0 24 24" class="ico" aria-hidden="true"><path d="M4 6h1M9 6h11M4 12h1M9 12h11M4 18h1M9 18h11"/></svg>Índice</button>
     <button id="sig"><svg viewBox="0 0 24 24" class="ico" aria-hidden="true"><path d="M4 12h16m-7-7 7 7-7 7"/></svg>Adelante</button>
   </nav>
 </div>
 <script src="extraer.js"></script>
+<script src="cristal.js"></script>
 <script src="app.js"></script>
 <script type="module" src="borde-ios.js"></script>
 </body>
