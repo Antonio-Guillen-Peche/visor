@@ -1,6 +1,6 @@
 // Visor de libros. Lee un PDF, recoloca su texto a la medida de la pantalla y lo enseña página a página.
 {
-const VERSION = '1.1.0';
+const VERSION = '1.1.1';
 const $ = (s) => document.querySelector(s), $$ = (s) => [...document.querySelectorAll(s)];
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => '&#' + c.charCodeAt(0) + ';');
 const lee = (k, d) => { try { return JSON.parse(localStorage.getItem('visor:' + k)) ?? d; } catch { return d; } };
@@ -19,7 +19,6 @@ const ico = (n, lleno) => `<svg viewBox="0 0 24 24" aria-hidden="true" class="ic
 const emi = (n) => `<svg viewBox="0 0 24 24" aria-hidden="true" class="em-icono"><path d="${T[n]}"/></svg>`;
 const SIMBOLO = '<svg class="simbolo" viewBox="-62 -50 124 100" aria-hidden="true"><path d="M-34-42H34V42H-34ZM-15 4H15M-15 22H4" fill="none" stroke="currentColor" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/><path d="M4-38H19V-6L11.500-13 4-6Z" fill="var(--gold)"/></svg>';
 
-const MUESTRA = { id: 'santa-misa', t: 'La Santa Misa', n: 205, c: 'paginas/portada.webp' };
 const LETRAS = { lit: "Literata,Signos,Georgia,serif", gar: "Garamond,Signos,Georgia,serif", man: "'Manrope Variable',Signos,system-ui,sans-serif" }, FAM = { lit: 'Literata', gar: 'Garamond', man: '"Manrope Variable"' };
 // Cada tipografía se ve de un tamaño: se igualan, y se sabe cuántas letras caben en una línea.
 const AJUSTE = { lit: 0.93, gar: 1.06, man: 0.9 }, ANCHO = { lit: 0.5, gar: 0.42, man: 0.54 };
@@ -28,7 +27,8 @@ let libro = null, id = '', pdf = null, dims = [], marcas = [], atras = [];
 let caps = [], capDe = [], cache = new Map(), W = 0, H = 0, dos = false, ancho = 0;
 let cap = 0, num = 0, pos = { b: 0, k: 0, p: 1 }; // capítulo, página dentro de él y sitio exacto (bloque, línea, página del PDF)
 let suyos = lee('libros', []);
-const todos = () => [MUESTRA, ...suyos], ficha = (k) => todos().find((l) => l.id === k);
+const ficha = (k) => suyos.find((l) => l.id === k);
+const libroElegido = () => ficha(lee('ultimo', '')) ?? suyos[0];
 
 /* ---------- el libro en bloques ---------- */
 function afina(d) {
@@ -167,11 +167,11 @@ const tocEn = () => { let k = -1; libro.toc.forEach((t, i) => { if (t.p <= pos.p
 const marcada = () => marcas.findIndex((m) => aj.modo === 'orig' ? m.p === pos.p : capDe[m.b] === cap && dentro(paginas(cap), num, m));
 
 /* ---------- página original ---------- */
-const HX = 3, HY = 2; // cada lámina de la muestra lleva seis páginas
 function pintaFolio(folio, n, w, crop) {
-  const [cx, cy, cw, ch] = crop ? libro.crop : [0, 0, 1, 1], aw = w / cw, ah = aw * libro.h / libro.w; let d;
+  const [cx, cy, cw, ch] = crop ? libro.crop : [0, 0, 1, 1], aw = w / cw, ah = aw * libro.h / libro.w;
   folio.style.width = w + 'px'; folio.style.height = ah * ch + 'px';
-  if (pdf) { d = document.createElement('canvas'); dibuja(d, n); } else { d = document.createElement('div'); const k = (n - 1) % (HX * HY); d.style.background = `url(paginas/${Math.floor((n - 1) / (HX * HY)) + 1}.webp) ${(k % HX) / (HX - 1) * 100}% ${Math.floor(k / HX) / (HY - 1) * 100}% / ${HX * 100}% ${HY * 100}%`; }
+  const d = document.createElement('canvas');
+  dibuja(d, n);
   d.setAttribute('role', 'img'); d.setAttribute('aria-label', 'Página ' + n); Object.assign(d.style, { width: aw + 'px', height: ah + 'px', left: -cx * aw + 'px', top: -cy * ah + 'px' }); folio.replaceChildren(d);
 }
 async function dibuja(cv, n) { try { const pg = await pdf.getPage(n), v = pg.getViewport({ scale: 1 }), e = Math.min(1600 / v.width, 2200 / v.height), vp = pg.getViewport({ scale: e }); cv.width = vp.width; cv.height = vp.height; await pg.render({ canvasContext: cv.getContext('2d'), viewport: vp }).promise; } catch {} }
@@ -257,26 +257,38 @@ const resumen = (l) => { const u = lee('ult:' + l.id, null); return u ? `Página
 const aa = `<button class="aa" data-aa aria-label="Tamaño de letra y fondo" aria-haspopup="dialog">Aa</button>`, lupa = `<button data-ir="buscar" aria-label="Buscar en el libro">${ico('buscar')}</button>`;
 const recorta = (t, n) => t.length > n ? t.slice(0, n).replace(/\s+\S*$/, '') + '…' : t;
 const botonPdf = `<label class="negro">${ico('mas')}Añadir un PDF<input type="file" accept="application/pdf,.pdf" data-pdf aria-label="Añadir un PDF"></label>`;
+const bibliotecaVacia = `<div class="vacio">${ico('tomo')}<p>Todavía no hay libros.</p></div>${botonPdf}`;
 const V = {
   inicio() {
-    const k = lee('ultimo', MUESTRA.id), l = ficha(k) || MUESTRA, u = lee('ult:' + l.id, null), otros = todos().filter((x) => x.id !== l.id).slice(0, 3);
-    const x = u?.x || (l.id === MUESTRA.id ? 'La Misa no es solo una reunión de oración ni un recuerdo piadoso de la Última Cena. Es mucho más.' : '');
+    const l = libroElegido();
+    if (!l) return bibliotecaVacia;
+    const u = lee('ult:' + l.id, null), otros = suyos.filter((x) => x.id !== l.id).slice(0, 3);
     return `<section class="lectura-portada"><div class="rotulo-lectura">${u ? 'Última lectura' : 'Lectura sugerida'}</div><div class="titulo-lectura"><h1>${esc(l.t.split(' · ')[0])}</h1></div>
-      <div class="referencia-lectura">${esc([u?.cap, resumen(l)].filter(Boolean).join(' · '))}</div>${x ? `<p>${esc(recorta(x, 105))}</p>` : ''}
+      <div class="referencia-lectura">${esc([u?.cap, resumen(l)].filter(Boolean).join(' · '))}</div>${u?.x ? `<p>${esc(recorta(u.x, 105))}</p>` : ''}
       <div class="continuar"><a href="#leer" data-abre="${esc(l.id)}">${ico('libro')}${u ? 'Continuar leyendo' : 'Empezar a leer'}${ico('flecha')}</a><button data-abre="${esc(l.id)}" data-ind aria-label="Abrir el índice">${ico('indice')}</button></div></section>
       <div class="titulo-explorar"><h2>Mis libros</h2><a href="#libros">Ver todos</a></div>
       ${otros.map((o) => `<button class="acceso" data-abre="${esc(o.id)}">${ico('tomo')}<span><strong>${esc(o.t)}</strong><small>${resumen(o)}</small></span>${ico('der')}</button>`).join('')}
       <label class="acceso" style="cursor:pointer">${ico('mas')}<span><strong>Añadir un PDF</strong><small>Se lee aquí y no sale de tu dispositivo</small></span>${ico('der')}<input type="file" accept="application/pdf,.pdf" data-pdf aria-label="Añadir un PDF" style="position:absolute;inset:0;opacity:0;font-size:60px;overflow:hidden;width:100%"></label>
       <a class="acceso" href="#guardados">${ico('marca')}<span><strong>Guardados</strong><small>Tus páginas marcadas</small></span>${ico('der')}</a>`;
   },
-  libros: () => `<div class="lh">Mis libros</div><div class="list">${todos().map((l) => { const u = lee('ult:' + l.id, null); return `<div class="row"><button class="libro" data-abre="${esc(l.id)}">${l.c ? `<img class="tapa" src="${esc(l.c)}" alt="">` : '<span class="tapa"></span>'}<span class="t"><strong>${esc(l.t)}</strong><small>${resumen(l)}</small>${u ? `<span class="avance"><i style="width:${Math.max(2, u.p / l.n * 100)}%"></i></span>` : ''}</span></button>${l.id === MUESTRA.id ? '<i class="ch"></i>' : `<button class="borrar" data-borra="${esc(l.id)}" aria-label="Quitar ${esc(l.t)}">${ico('papelera')}</button>`}</div>`; }).join('')}</div>${botonPdf}<p class="pie-ajustes">Los PDF se guardan solo en este dispositivo.</p>`,
+  libros() {
+    if (!suyos.length) return bibliotecaVacia;
+    return `<div class="lh">Mis libros</div><div class="list">${suyos.map((l) => {
+      const u = lee('ult:' + l.id, null);
+      return `<div class="row"><button class="libro" data-abre="${esc(l.id)}">${l.c ? `<img class="tapa" src="${esc(l.c)}" alt="">` : '<span class="tapa"></span>'}<span class="t"><strong>${esc(l.t)}</strong><small>${resumen(l)}</small>${u ? `<span class="avance"><i style="width:${Math.max(2, u.p / l.n * 100)}%"></i></span>` : ''}</span></button><button class="borrar" data-borra="${esc(l.id)}" aria-label="Quitar ${esc(l.t)}">${ico('papelera')}</button></div>`;
+    }).join('')}</div>${botonPdf}<p class="pie-ajustes">Los PDF se guardan solo en este dispositivo.</p>`;
+  },
   guardados() {
-    const L = todos().flatMap((l) => lee('marcas:' + l.id, []).map((m, i) => [l, m, i]));
-    return L.length ? todos().map((l) => { const M = L.filter((x) => x[0].id === l.id); return M.length ? `<div class="lh">${esc(l.t)}</div><div class="list">${M.map(([, m, i]) => `<div class="row"><button class="libro" data-abre="${esc(l.id)}" data-marca="${i}"><span class="n">${m.p}</span><span class="t">${esc(recorta(m.t, 80))}<small>Página ${m.p}</small></span></button><button class="borrar" data-desmarca="${i}" data-de="${esc(l.id)}" aria-label="Quitar de Guardados">${ico('papelera')}</button></div>`).join('')}</div>` : ''; }).join('') : `<div class="vacio">${ico('marca')}<p>Aún no hay guardados.</p><p class="intro">Mientras lees, toca la cinta de arriba para guardar la página.</p></div>`;
+    const L = suyos.flatMap((l) => lee('marcas:' + l.id, []).map((m, i) => [l, m, i]));
+    return L.length ? suyos.map((l) => { const M = L.filter((x) => x[0].id === l.id); return M.length ? `<div class="lh">${esc(l.t)}</div><div class="list">${M.map(([, m, i]) => `<div class="row"><button class="libro" data-abre="${esc(l.id)}" data-marca="${i}"><span class="n">${m.p}</span><span class="t">${esc(recorta(m.t, 80))}<small>Página ${m.p}</small></span></button><button class="borrar" data-desmarca="${i}" data-de="${esc(l.id)}" aria-label="Quitar de Guardados">${ico('papelera')}</button></div>`).join('')}</div>` : ''; }).join('') : `<div class="vacio">${ico('marca')}<p>Aún no hay guardados.</p><p class="intro">Mientras lees, toca la cinta de arriba para guardar la página.</p></div>`;
   },
   ajustes: () => `<div class="em-menu em-ajustes"><section class="em-menu em-grupo"><h2>Lectura</h2><div class="em-lista">${[['libro', 'Letra y fondo', 'aa'], ['ajustes', 'Tipo de letra y márgenes', 'tipo'], ['actualizar', 'Buscar actualizaciones', 'version'], ['instalar', 'Instalación y uso sin conexión', 'instalar']].map(([i, t, a]) => `<button type="button" class="em-fila" data-hoja="${a}">${emi(i)}<span>${t}</span>${emi('der')}</button>`).join('')}</div></section><p class="em-pie">Versión ${VERSION}</p>
     <section class="em-menu em-grupo"><h2>Menús emergentes</h2><div class="em-lista"><label class="em-fila"><span>Desenfocar el fondo<small>Si lo desactivas, el fondo se oscurecerá.</small></span><input type="checkbox" role="switch" data-des ${aj.desenfoque ? 'checked' : ''} aria-label="Desenfocar el fondo"></label></div></section></div>`,
-  buscar: () => `<form class="sbox" role="search">${ico('buscar')}<input id="q" type="search" placeholder="Buscar en ${esc((ficha(lee('ultimo', MUESTRA.id)) || MUESTRA).t)}" aria-label="Palabra o frase" autocomplete="off" enterkeyhint="search"></form><p class="intro" id="qn">Escribe una palabra o una frase del libro.</p><div class="list resultados" id="lq" style="margin-top:14px" hidden></div>`,
+  buscar() {
+    const l = libroElegido();
+    if (!l) return bibliotecaVacia;
+    return `<form class="sbox" role="search">${ico('buscar')}<input id="q" type="search" placeholder="Buscar en ${esc(l.t)}" aria-label="Palabra o frase" autocomplete="off" enterkeyhint="search"></form><p class="intro" id="qn">Escribe una palabra o una frase del libro.</p><div class="list resultados" id="lq" style="margin-top:14px" hidden></div>`;
+  },
   leer: () => '',
 };
 const TITULO = { libros: 'Libros', guardados: 'Guardados', ajustes: 'Ajustes', buscar: 'Buscar' };
@@ -286,19 +298,36 @@ function cabecera() {
     : `<a class="back" href="#${v === 'leer' && previa !== 'inicio' && previa !== 'buscar' ? previa : v === 'buscar' && previa === 'leer' ? 'leer' : ''}" aria-label="Volver">${ico('atras')}</a><div class="bt">${esc(v === 'leer' ? libro?.titulo || 'Abriendo…' : TITULO[v])}</div><div class="acciones">${v === 'leer' ? `<button class="icono" id="bMarca" aria-label="Guardar esta página">${ico('marca')}</button>` : ''}${aa}</div>`;
 }
 function pinta(paso) {
-  const v = ruta(); if (v !== vista) previa = vista || 'inicio'; vista = v; const ley = v === 'leer', i = PEST.findIndex((p) => p[0] === (v === 'buscar' ? 'libros' : v));
+  let v = ruta();
+  const elegido = v === 'leer' ? libroElegido() : null;
+  if (v === 'leer' && !elegido) {
+    history.replaceState(history.state, '', '#libros');
+    v = 'libros';
+  }
+  const ley = v === 'leer';
+  if (v !== vista) previa = vista || 'inicio';
+  vista = v;
+  const i = PEST.findIndex((p) => p[0] === (v === 'buscar' ? 'libros' : v));
   main.dataset.vista = v; main.innerHTML = V[v](); $('#lee').hidden = $('.mandos').hidden = !ley; $('.tabs').hidden = ley; raiz.toggleAttribute('data-leyendo', ley); cabecera();
   Cristal.a(Math.max(0, i), ley); Cristal.grande();
   if (paso) { delete main.dataset.emPaso; void main.offsetWidth; main.dataset.emPaso = paso; }
   scrollTo(0, 0);
-  if (ley) { if (libro) { rehaz(); } else abre(lee('ultimo', MUESTRA.id)); }
-  if (v === 'buscar') { const q = $('#q'); q.oninput = () => { clearTimeout(tb); tb = setTimeout(rastrea, 180); }; q.form.onsubmit = (e) => { e.preventDefault(); q.blur(); }; q.focus(); }
+  if (ley) { if (libro && id === elegido.id) rehaz(); else abre(elegido.id); }
+  const q = v === 'buscar' && $('#q');
+  if (q) { q.oninput = () => { clearTimeout(tb); tb = setTimeout(rastrea, 180); }; q.form.onsubmit = (e) => { e.preventDefault(); q.blur(); }; q.focus(); }
 }
 addEventListener('hashchange', () => pinta('tab'));
 let tb = 0; const llano = (s) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
 async function rastrea() {
-  const q = llano($('#q').value.trim()), R = []; let n = 0; if (q.length < 2) { $('#qn').textContent = 'Escribe una palabra o una frase del libro.'; $('#lq').hidden = true; return; }
-  await trae(lee('ultimo', MUESTRA.id)); if (vista !== 'buscar') return;
+  const entrada = $('#q'), elegido = libroElegido();
+  if (!entrada || !elegido) return;
+  const q = llano(entrada.value.trim()), R = []; let n = 0;
+  if (q.length < 2) { $('#qn').textContent = 'Escribe una palabra o una frase del libro.'; $('#lq').hidden = true; return; }
+  try { await trae(elegido.id); } catch {
+    if (entrada.isConnected) { $('#qn').textContent = 'No se ha podido abrir este libro.'; $('#lq').hidden = true; }
+    return;
+  }
+  if (!entrada.isConnected || q !== llano(entrada.value.trim())) return;
   libro.bl.forEach((b, i) => { if (!b.r) return; const t = textoDe(b).normalize('NFC'), l = [...t].map((c) => llano(c) || c).join(''), k = l.indexOf(q); if (k < 0) return; n++; if (R.length < 120) R.push([i, t, k]); });
   $('#qn').textContent = n ? `${n} ${n === 1 ? 'resultado' : 'resultados'}${n > 120 ? '. Se muestran los 120 primeros.' : ''}` : 'No aparece en este libro.'; $('#lq').hidden = !n;
   $('#lq').innerHTML = R.map(([i, t, k]) => { const a = Math.max(0, k - 34); return `<button class="row" data-res="${i}"><span class="n">${libro.bl[i].p}</span><span class="t">${a ? '…' : ''}${esc(t.slice(a, k))}<mark>${esc(t.slice(k, k + q.length))}</mark>${esc(t.slice(k + q.length, k + q.length + 60))}</span></button>`; }).join('');
@@ -311,7 +340,7 @@ document.addEventListener('click', async (e) => {
   else if (x.id === 'bMarca') alterna();
   else if (d.ir) ve(d.ir);
   else if (d.hoja) ({ aa: abreAa, tipo: abreTipo, version: abreVersion, instalar: abreInstalar })[d.hoja]();
-  else if (d.abre) { e.preventDefault(); const m = d.marca != null ? lee('marcas:' + d.abre, [])[d.marca] : null; await abre(d.abre, m); if ('ind' in d) abreIndice('i'); }
+  else if (d.abre) { e.preventDefault(); const m = d.marca != null ? lee('marcas:' + d.abre, [])[d.marca] : null; const abierto = await abre(d.abre, m); if (abierto && 'ind' in d) abreIndice('i'); }
   else if (d.res) { const i = +d.res; ve('leer'); setTimeout(() => { va({ b: i, k: 0, p: libro.bl[i].p }); const y = marco.querySelector(`[data-b="${i}"]`); if (y) { y.classList.add('ver'); setTimeout(() => y.classList.remove('ver'), 1800); } }, 60); }
   else if (d.desmarca) { const M = lee('marcas:' + d.de, []); M.splice(+d.desmarca, 1); guarda('marcas:' + d.de, M); if (d.de === id) marcas = M; pinta(); }
   else if (d.borra) { const l = ficha(d.borra); hoja('Quitar el libro', `<p class="em-nota">Se quitará «${esc(l.t)}» de esta app, con sus páginas guardadas. El PDF original no se toca.</p><button type="button" class="em-principal" data-si>Quitar</button>`, (h, q) => { q('[data-si]').onclick = async () => { h.close(); suyos = suyos.filter((s) => s.id !== l.id); guarda('libros', suyos); ['ult:', 'pos:', 'marcas:'].forEach((k) => quita(k + l.id)); if (lee('ultimo') === l.id) quita('ultimo'); if (id === l.id) { libro = null; id = ''; pdf = null; } try { await orden('readwrite', (s) => s.delete(l.id)); } catch {} pinta(); }; }); }
@@ -332,11 +361,37 @@ async function pon(datos, k, t) {
 const guion = (u) => new Promise((s, n) => { const e = document.createElement('script'); e.src = u; e.onload = s; e.onerror = n; document.head.append(e); });
 async function motor() { if (!window.pdfjsLib) { await guion('pdf/pdf.min.js'); pdfjsLib.GlobalWorkerOptions.workerSrc = new URL('pdf/pdf.worker.min.js', document.baseURI).href; } return pdfjsLib; }
 const abrePdf = async (buf) => (await motor()).getDocument({ data: buf, isEvalSupported: false }).promise;
-let cola = null;
-function trae(k) { if (libro && id === k) return Promise.resolve(); return cola = (async () => { if (k === MUESTRA.id) { const [d] = await (await fetch('libro.json')).json(); pdf = null; await pon(d, k, MUESTRA.t); } else { const l = await orden('readonly', (s) => s.get(k)); pdf = await abrePdf(l.pdf.slice(0)); await pon(l.datos, k, ficha(k).t); } })(); }
+let carga = null;
+async function trae(k) {
+  if (libro && id === k) return;
+  if (carga?.id === k) return carga.promesa;
+  const elegido = ficha(k);
+  if (!elegido) throw new Error('El libro ya no está en la biblioteca.');
+  const promesa = (async () => {
+    const guardado = await orden('readonly', (s) => s.get(k));
+    if (!guardado) throw new Error('No se encuentra el PDF guardado.');
+    pdf = await abrePdf(guardado.pdf.slice(0));
+    await pon(guardado.datos, k, elegido.t);
+  })();
+  carga = { id: k, promesa };
+  try { await promesa; } finally { if (carga?.promesa === promesa) carga = null; }
+}
 async function abre(k, m) {
+  if (!ficha(k)) { ve('libros'); return false; }
   if (id !== k) { libro = null; marco.replaceChildren(); } if (vista !== 'leer') { guarda('ultimo', k); location.hash = 'leer'; previa = vista; }
-  try { await trae(k); if (m) pos = { b: m.b, k: m.k, p: m.p }; if (ruta() === 'leer') pinta(); } catch { hoja('No se ha podido abrir', `<p class="em-nota">El libro no está guardado en este dispositivo o falta la conexión. Vuelve a añadirlo desde Libros.</p><button type="button" class="em-principal" data-cierra>Cerrar</button>`); guarda('ultimo', MUESTRA.id); id = ''; ve('libros'); }
+  try {
+    await trae(k);
+    if (m) pos = { b: m.b, k: m.k, p: m.p };
+    if (ruta() === 'leer') pinta();
+    return true;
+  } catch {
+    if (ruta() !== 'leer') return false;
+    hoja('No se ha podido abrir', `<p class="em-nota">El libro no está guardado en este dispositivo o falta la conexión. Vuelve a añadirlo desde Libros.</p><button type="button" class="em-principal" data-cierra>Cerrar</button>`);
+    if (lee('ultimo') === k) quita('ultimo');
+    id = '';
+    ve('libros');
+    return false;
+  }
 }
 async function añade(f) {
   const h = hoja('Añadir un PDF', `<div class="em-medida"><span>${esc(f.name)}</span><output>0 %</output></div><span class="avance" style="height:5px;margin:14px 0"><i style="width:2%"></i></span><p class="em-nota" role="status">Preparando el libro…</p>`), q = (s) => h.querySelector(s);
@@ -367,7 +422,7 @@ async function abreVersion() {
     q('[data-b] button').onclick = () => { di('Actualizando…'); navigator.serviceWorker.addEventListener('controllerchange', () => location.reload(), { once: true }); reg.waiting.postMessage({ type: 'INSTALAR_VISOR' }); };
   });
 }
-const abreInstalar = () => hoja('Instalación y uso sin conexión', `<h3>En iPhone y iPad</h3><p class="em-nota">Abre esta página en Safari, toca Compartir y elige «Añadir a pantalla de inicio».</p><h3>En Android</h3><p class="em-nota">En el menú de Chrome, elige «Instalar aplicación».</p><h3>Sin conexión</h3><p class="em-nota">Después de abrirla una vez con internet, la app y tus libros se leen sin conexión. De La Santa Misa, las páginas originales se guardan según las vas viendo.</p><button type="button" class="em-principal" data-cierra>Listo</button>`);
+const abreInstalar = () => hoja('Instalación y uso sin conexión', `<h3>En iPhone y iPad</h3><p class="em-nota">Abre esta página en Safari, toca Compartir y elige «Añadir a pantalla de inicio».</p><h3>En Android</h3><p class="em-nota">En el menú de Chrome, elige «Instalar aplicación».</p><h3>Sin conexión</h3><p class="em-nota">Después de abrirla una vez con internet, la app y tus libros se leen sin conexión.</p><button type="button" class="em-principal" data-cierra>Listo</button>`);
 
 Cristal.monta(PEST.map(([k, n, t]) => `<a href="#${k === 'inicio' ? '' : k}" draggable="false">${ico(n)}<span>${t}</span></a>`).join(''), (i) => ve(PEST[i][0]));
 ponFondo(); pinta(); $('#marca-inicial')?.classList.add('salida'); setTimeout(() => $('#marca-inicial')?.remove(), 420);
