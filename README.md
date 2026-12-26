@@ -4,7 +4,6 @@ App para leer libros en PDF en el móvil y la tableta. Recoloca el texto a la me
 
 - `index.html`, `app.js`, `estilo.css`: la app.
 - `extraer.js`: saca del PDF los párrafos, títulos, índices, colores y dibujos.
-- `libro.json` y `paginas/`: *La Santa Misa*, el libro que trae de muestra.
 - `sw.js`: uso sin conexión. Lo genera `publicar.py`.
 
 Los PDF que se añaden se guardan solo en el dispositivo.
