@@ -1548,15 +1548,20 @@ dialog.em-hoja::backdrop {background:#1618230f;-webkit-backdrop-filter:none;back
 .em-menu .em-fondos {display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:clamp(8px,2.7vw,15px);margin:12px 0 20px}
 .em-menu .em-fondos button {
   display:grid;grid-template-columns:minmax(0,1fr);justify-items:stretch;min-width:0;width:100%;
-  gap:8px;font:650 13px/1.4 var(--em-fu);text-align:center
+  gap:12px;font:650 13px/1.4 var(--em-fu);text-align:center
 }
 .em-menu .em-fondos button[aria-pressed=true] {color:var(--em-color)}
 .em-menu .em-fondos span {
   display:grid;place-items:center;width:100%;height:51px;border-radius:16px;background:#fff;color:#16161a;
   border:1px solid #8383934f;font:720 18px/1 var(--em-fu);
 }
-.em-menu .em-fondos button[aria-pressed=true] span {border:2px solid var(--em-color);box-shadow:inset 0 0 0 2px var(--em-papel)}
-.em-menu .em-fondos span[data-muestra=auto] {background:linear-gradient(145deg,#fff 50%,#242332 51%)}
+/* El borde de la elegida va por fuera, separado, para no tapar la muestra. */
+.em-menu .em-fondos button[aria-pressed=true] span {box-shadow:0 0 0 3px var(--em-papel),0 0 0 5px var(--em-color)}
+/* Auto: mitad blanca y mitad noche, cada una con su letra. */
+.em-menu .em-fondos span[data-muestra=auto] {position:relative;font-size:0;background:linear-gradient(90deg,#fff 50%,#1a1b20 50%) border-box no-repeat}
+.em-menu .em-fondos button:not([aria-pressed=true]) span[data-muestra=auto]::before,
+.em-menu .em-fondos button:not([aria-pressed=true]) span[data-muestra=auto]::after {content:'A';position:absolute;top:0;left:0;width:50%;font:720 18px/49px var(--em-fu);color:#16161a}
+.em-menu .em-fondos button:not([aria-pressed=true]) span[data-muestra=auto]::after {left:50%;color:#fff}
 .em-menu .em-fondos span[data-muestra=noche] {color:#fff;background:#1a1b20}
 .em-menu .em-fondos span[data-muestra=claro] {background:#f5efdf}
 .em-menu .em-fondos svg.em-icono {border-radius:50%;padding:4px;background:var(--em-color);color:var(--em-papel);width:23px;height:23px}
