@@ -1,6 +1,6 @@
 // Visor de libros. Lee un PDF, recoloca su texto a la medida de la pantalla y lo enseña página a página.
 {
-const VERSION = '1.1.2';
+const VERSION = '1.1.3';
 const $ = (s) => document.querySelector(s), $$ = (s) => [...document.querySelectorAll(s)];
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => '&#' + c.charCodeAt(0) + ';');
 const lee = (k, d) => { try { return JSON.parse(localStorage.getItem('visor:' + k)) ?? d; } catch { return d; } };
@@ -427,3 +427,24 @@ const abreInstalar = () => hoja('Instalación y uso sin conexión', `<h3>En iPho
 Cristal.monta(PEST.map(([k, n, t]) => `<a href="#${k === 'inicio' ? '' : k}" draggable="false">${ico(n)}<span>${t}</span></a>`).join(''), (i) => ve(PEST[i][0]));
 ponFondo(); pinta(); $('#marca-inicial')?.classList.add('salida'); setTimeout(() => $('#marca-inicial')?.remove(), 420);
 }
+
+(() => {
+// Con el teclado abierto, el iPhone mueve la ventana entera en vez de la lista y parece atascada.
+// Como en las apps del sistema: al arrastrar, el buscador suelta el teclado y la lista se desplaza.
+const esBuscador = e => e?.matches?.('input,textarea') &&
+  (e.type === 'search' || e.enterKeyHint === 'search' || !!e.closest('[role=search]'));
+let inicio = null;
+addEventListener('touchstart', e => {
+  const campo = document.activeElement, t = e.touches[0];
+  inicio = e.touches.length === 1 && esBuscador(campo) ? { x: t.clientX, y: t.clientY, a: e.timeStamp, dentro: e.target === campo } : null;
+}, { capture: true, passive: true });
+addEventListener('touchmove', e => {
+  if (!inicio) return;
+  const t = e.touches[0], dx = Math.abs(t.clientX - inicio.x), dy = Math.abs(t.clientY - inicio.y);
+  if (Math.max(dx, dy) < 9) return;
+  // Dentro del campo, un gesto lento o de lado mueve el cursor.
+  const cerrar = dy > dx && !(inicio.dentro && e.timeStamp - inicio.a > 350);
+  inicio = null;
+  if (cerrar && esBuscador(document.activeElement)) document.activeElement.blur();
+}, { capture: true, passive: true });
+})();
