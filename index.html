@@ -19,7 +19,6 @@
 try { var f = JSON.parse(localStorage.getItem('visor:ajustes') || '{}').fondo || 'auto'; if (f === 'auto') f = matchMedia('(prefers-color-scheme: dark)').matches ? 'noche' : 'blanco'; document.documentElement.className = f; } catch (e) {}
 </script>
 <link rel="stylesheet" href="estilo.css">
-<link rel="stylesheet" href="buscador.css">
 <style>
 #marca-inicial{position:fixed;inset:0;z-index:10000;display:grid;place-content:center;justify-items:center;gap:18px;background:var(--luz),var(--paper)}
 #marca-inicial.salida{opacity:0;transition:opacity 135ms ease-in-out 220ms;pointer-events:none}
@@ -48,7 +47,5 @@ try { var f = JSON.parse(localStorage.getItem('visor:ajustes') || '{}').fondo ||
 <script src="cristal.js"></script>
 <script src="app.js"></script>
 <script type="module" src="borde-ios.js"></script>
-<script type="module" src="buscador.js"></script>
-<script type="module" src="desplazamiento.js"></script>
 </body>
 </html>

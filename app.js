@@ -1,6 +1,6 @@
 // Visor de libros. Lee un PDF, recoloca su texto a la medida de la pantalla y lo enseña página a página.
 {
-const VERSION = '1.2.0';
+const VERSION = '1.1.4';
 const $ = (s) => document.querySelector(s), $$ = (s) => [...document.querySelectorAll(s)];
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => '&#' + c.charCodeAt(0) + ';');
 const lee = (k, d) => { try { return JSON.parse(localStorage.getItem('visor:' + k)) ?? d; } catch { return d; } };
@@ -287,7 +287,7 @@ const V = {
   buscar() {
     const l = libroElegido();
     if (!l) return bibliotecaVacia;
-    return `<div data-buscador><form class="sbox" data-buscador-campo role="search">${ico('buscar')}<input id="q" type="search" placeholder="Buscar en ${esc(l.t)}" aria-label="Palabra o frase" autocomplete="off" enterkeyhint="search"></form><div data-buscador-resultados><p class="intro" id="qn">Escribe una palabra o una frase del libro.</p><div class="list resultados" id="lq" style="margin-top:14px" hidden></div></div></div>`;
+    return `<form class="sbox" role="search">${ico('buscar')}<input id="q" type="search" placeholder="Buscar en ${esc(l.t)}" aria-label="Palabra o frase" autocomplete="off" enterkeyhint="search"></form><p class="intro" id="qn">Escribe una palabra o una frase del libro.</p><div class="list resultados" id="lq" style="margin-top:14px" hidden></div>`;
   },
   leer: () => '',
 };
@@ -427,3 +427,60 @@ const abreInstalar = () => hoja('Instalación y uso sin conexión', `<h3>En iPho
 Cristal.monta(PEST.map(([k, n, t]) => `<a href="#${k === 'inicio' ? '' : k}" draggable="false">${ico(n)}<span>${t}</span></a>`).join(''), (i) => ve(PEST[i][0]));
 ponFondo(); pinta(); $('#marca-inicial')?.classList.add('salida'); setTimeout(() => $('#marca-inicial')?.remove(), 420);
 }
+
+(() => {
+// Con el teclado abierto, el iPhone mueve la ventana entera en vez de la lista y parece atascada.
+// Como en las apps del sistema: al arrastrar, el buscador suelta el teclado y la lista se desplaza.
+const esBuscador = e => e?.matches?.('input,textarea') &&
+  (e.type === 'search' || e.enterKeyHint === 'search' || !!e.closest('[role=search]'));
+let inicio = null;
+addEventListener('touchstart', e => {
+  const campo = document.activeElement, t = e.touches[0];
+  inicio = e.touches.length === 1 && esBuscador(campo) ? { x: t.clientX, y: t.clientY, a: e.timeStamp, dentro: e.target === campo } : null;
+}, { capture: true, passive: true });
+addEventListener('touchmove', e => {
+  if (!inicio) return;
+  const t = e.touches[0], dx = Math.abs(t.clientX - inicio.x), dy = Math.abs(t.clientY - inicio.y);
+  if (Math.max(dx, dy) < 9) return;
+  // Dentro del campo, un gesto lento o de lado mueve el cursor.
+  const cerrar = dy > dx && !(inicio.dentro && e.timeStamp - inicio.a > 350);
+  inicio = null;
+  if (cerrar && esBuscador(document.activeElement)) document.activeElement.blur();
+}, { capture: true, passive: true });
+})();
+(() => {
+// Con una ventana o un buscador abiertos, la página de detrás no se mueve. El iPhone le pasa
+// el gesto cuando lo que se toca no puede desplazarse más en ese sentido.
+const CAPAS = 'dialog[open],.pantalla-busqueda,.bq-activa,#misal';
+const capaAbierta = nodo => {
+  const capas = [...document.querySelectorAll(CAPAS)].filter(c => c.getClientRects().length);
+  // La última ventana modal queda por encima de todo lo demás.
+  return capas.filter(c => c.matches('dialog')).pop() || capas.find(c => c.contains(nodo));
+};
+function puedeMoverse(nodo, capa, dx, dy) {
+  const vertical = Math.abs(dy) >= Math.abs(dx), d = vertical ? dy : dx;
+  for (let n = nodo; n && capa.contains(n); n = n.parentElement) {
+    const queda = vertical ? n.scrollHeight - n.clientHeight : n.scrollWidth - n.clientWidth;
+    if (queda < 2) continue;
+    const e = getComputedStyle(n);
+    if (!/auto|scroll/.test(vertical ? e.overflowY : e.overflowX)) continue;
+    const s = vertical ? n.scrollTop : n.scrollLeft;
+    if (d > 0 ? s > 0 : s < queda - 1) return true;
+  }
+  return false;
+}
+let gesto = null;
+addEventListener('touchstart', e => {
+  const t = e.touches[0], nodo = e.target, capa = e.touches.length === 1 && nodo.closest && capaAbierta(nodo);
+  gesto = capa && !nodo.closest('input[type=range]')
+    ? { x: t.clientX, y: t.clientY, a: e.timeStamp, nodo, capa, campo: nodo === document.activeElement && nodo.matches('input,textarea') } : null;
+}, { capture: true, passive: true });
+addEventListener('touchmove', e => {
+  if (!gesto) return;
+  const t = e.touches[0], dx = t.clientX - gesto.x, dy = t.clientY - gesto.y;
+  if (!dx && !dy) return;
+  // Mantener pulsado el campo mueve el cursor.
+  if (gesto.campo && e.timeStamp - gesto.a > 350 || puedeMoverse(gesto.nodo, gesto.capa, dx, dy)) gesto = null;
+  else if (e.cancelable) e.preventDefault();
+}, { capture: true, passive: false });
+})();
