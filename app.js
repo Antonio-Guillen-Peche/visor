@@ -1,6 +1,6 @@
 // Visor de libros. Lee un PDF, recoloca su texto a la medida de la pantalla y lo enseña página a página.
 {
-const VERSION = '1.1.5';
+const VERSION = '1.1.4';
 const $ = (s) => document.querySelector(s), $$ = (s) => [...document.querySelectorAll(s)];
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => '&#' + c.charCodeAt(0) + ';');
 const lee = (k, d) => { try { return JSON.parse(localStorage.getItem('visor:' + k)) ?? d; } catch { return d; } };
@@ -287,7 +287,7 @@ const V = {
   buscar() {
     const l = libroElegido();
     if (!l) return bibliotecaVacia;
-    return `<div data-buscador><form class="sbox" data-buscador-campo role="search"><campo-buscador><input id="q" type="search" placeholder="Buscar en ${esc(l.t)}" aria-label="Palabra o frase" autocomplete="off" enterkeyhint="search"></campo-buscador></form><div data-buscador-resultados role="region" aria-label="Resultados de búsqueda"><p class="intro" id="qn">Escribe una palabra o una frase del libro.</p><div class="list resultados" id="lq" style="margin-top:14px" hidden></div></div></div>`;
+    return `<form class="sbox" role="search">${ico('buscar')}<input id="q" type="search" placeholder="Buscar en ${esc(l.t)}" aria-label="Palabra o frase" autocomplete="off" enterkeyhint="search"></form><p class="intro" id="qn">Escribe una palabra o una frase del libro.</p><div class="list resultados" id="lq" style="margin-top:14px" hidden></div>`;
   },
   leer: () => '',
 };
@@ -431,7 +431,7 @@ ponFondo(); pinta(); $('#marca-inicial')?.classList.add('salida'); setTimeout(()
 (() => {
 // Con el teclado abierto, el iPhone mueve la ventana entera en vez de la lista y parece atascada.
 // Como en las apps del sistema: al arrastrar, el buscador suelta el teclado y la lista se desplaza.
-const esBuscador = e => e?.matches?.('input,textarea') && !e.closest('campo-buscador') &&
+const esBuscador = e => e?.matches?.('input,textarea') &&
   (e.type === 'search' || e.enterKeyHint === 'search' || !!e.closest('[role=search]'));
 let inicio = null;
 addEventListener('touchstart', e => {
