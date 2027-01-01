@@ -1,0 +1,70 @@
+/* Buscador a pantalla completa. Véase buscador.js.
+   Usa los colores de la app: --paper (fondo), --ink (texto), --app (botón) y --cielo (luz de arriba, opcional).
+
+   El campo y «Cancelar» comparten la primera fila. La lista ocupa el resto y es lo único que se desplaza.
+   Las medidas no dependen del teclado: si cambiaran mientras se arrastra, el iPhone cortaría el gesto. */
+html:has([data-buscador][popover]) {
+  overflow: hidden;
+}
+
+[data-buscador][popover] {
+  --borde: max(16px, env(safe-area-inset-left), env(safe-area-inset-right));
+  position: fixed;
+  z-index: 30;
+  inset: 0;
+  display: grid;
+  grid-template:
+    'campo cancelar' auto
+    'lista lista' minmax(0, 1fr)
+    / minmax(0, 1fr) auto;
+  row-gap: 12px;
+  align-items: center;
+  box-sizing: border-box;
+  width: 100%;
+  height: auto;
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  padding: calc(env(safe-area-inset-top) + 10px) 0 0;
+  border: 0;
+  overflow: hidden;
+  background: linear-gradient(var(--cielo, var(--paper)), var(--paper) 110px) var(--paper);
+  color: var(--ink);
+}
+
+[data-buscador][popover] > [data-buscador-campo] {
+  grid-area: campo;
+  position: relative;
+  top: auto;
+  margin: 0 0 0 var(--borde);
+  padding-block: 0;
+}
+[data-buscador][popover] > [data-buscador-campo] > :is(input, label) {
+  margin: 0;
+}
+
+[data-buscador][popover] > [data-buscador-resultados] {
+  grid-area: lista;
+  align-self: stretch;
+  margin: 0;
+  padding: 2px var(--borde) calc(env(safe-area-inset-bottom) + 34px);
+  overflow: hidden auto;
+  overscroll-behavior: contain;
+  scrollbar-width: none;
+}
+
+[data-buscador][popover] > .buscador-cancelar {
+  grid-area: cancelar;
+  height: 48px;
+  padding: 0 var(--borde) 0 12px;
+  border: 0;
+  background: none;
+  color: var(--app);
+  font: 700 16px/1 var(--fu);
+  letter-spacing: -0.02em;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+[data-buscador][popover] > .buscador-cancelar:active {
+  opacity: 0.5;
+}
